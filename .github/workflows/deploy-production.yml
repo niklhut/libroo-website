@@ -15,17 +15,18 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+      deployments: write
+    environment:
+      name: production
+      url: ${{ vars.NUXT_SITE_URL || 'https://libroo.app' }}
 
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-      CLOUDFLARE_D1_DATABASE_ID: ${{ secrets.CLOUDFLARE_D1_DATABASE_ID }}
-      CLOUDFLARE_D1_PREVIEW_DATABASE_ID: ${{ secrets.CLOUDFLARE_D1_PREVIEW_DATABASE_ID || secrets.CLOUDFLARE_D1_DATABASE_ID }}
       CLOUDFLARE_WORKER_NAME: libroo-website
       CF_DEPLOY_ENV: production
       NUXT_UI_PRO_LICENSE: ${{ secrets.NUXT_UI_PRO_LICENSE }}
-      NUXT_PUBLIC_TURNSTILE_SITE_KEY: ${{ vars.NUXT_PUBLIC_TURNSTILE_SITE_KEY }}
-      NUXT_SITE_URL: ${{ vars.NUXT_SITE_URL }}
+      NUXT_SITE_URL: ${{ vars.NUXT_SITE_URL || 'https://libroo.app' }}
       NUXT_PUBLIC_SCRIPTS_UMAMI_ANALYTICS_SCRIPT_INPUT_SRC: ${{ vars.NUXT_PUBLIC_SCRIPTS_UMAMI_ANALYTICS_SCRIPT_INPUT_SRC }}
       NUXT_PUBLIC_SCRIPTS_UMAMI_ANALYTICS_WEBSITE_ID: ${{ vars.NUXT_PUBLIC_SCRIPTS_UMAMI_ANALYTICS_WEBSITE_ID }}
       NUXT_LEGAL_IMPRINT_REDIRECT_URL: ${{ vars.NUXT_LEGAL_IMPRINT_REDIRECT_URL }}
@@ -55,26 +56,5 @@ jobs:
       - name: Build
         run: pnpm build
 
-      - name: Apply production D1 migrations
-        run: pnpm dlx --allow-build=esbuild --allow-build=workerd wrangler@4 d1 migrations apply DB --remote --config .output/server/wrangler.json
-
-      - name: Sync production runtime secrets
-        run: |
-          SECRET_VAL="${{ secrets.NUXT_TURNSTILE_SECRET_KEY_PRODUCTION }}"
-
-          if [ -z "$SECRET_VAL" ]; then
-            echo "Missing NUXT_TURNSTILE_SECRET_KEY_PRODUCTION; refusing to set an empty runtime secret." >&2
-            exit 1
-          fi
-
-          printf '%s' "$SECRET_VAL" \
-            | pnpm dlx --allow-build=esbuild --allow-build=workerd wrangler@4 secret put NUXT_TURNSTILE_SECRET_KEY --name "$CLOUDFLARE_WORKER_NAME"
-
       - name: Deploy production Worker
-        run: pnpm dlx --allow-build=esbuild --allow-build=workerd wrangler@4 deploy --config .output/server/wrangler.json --name "$CLOUDFLARE_WORKER_NAME"
-
-      - name: Verify production deployment
-        run: |
-          echo "Production deployment complete for libroo-website"
-          echo "Custom domain: libroo.app"
-          echo "Dashboard: https://dash.cloudflare.com/?to=/:account/workers/services/view/libroo-website"
+        run: pnpm exec wrangler deploy --config .output/server/wrangler.json

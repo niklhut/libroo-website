@@ -1,20 +1,17 @@
 <script setup lang="ts">
-const { data: page } = await useAsyncData('index', () => queryCollection('content').first())
-if (!page.value) {
-  throw createError({ statusCode: 404, statusMessage: 'Page not found', fatal: true })
-}
+import { home as page } from '~/data/home'
 
 // @ts-expect-error custom og image component
 defineOgImage('OgImageTakumi', {
-  title: page.value.seo?.title || page.value.title,
-  description: page.value.seo?.description || page.value.description
+  title: page.seo?.title || page.title,
+  description: page.seo?.description || page.description
 })
 
 useSeoMeta({
-  title: page.value.seo?.title || page.value.title,
-  ogTitle: page.value.seo?.title || page.value.title,
-  description: page.value.seo?.description || page.value.description,
-  ogDescription: page.value.seo?.description || page.value.description
+  title: page.seo?.title || page.title,
+  ogTitle: page.seo?.title || page.title,
+  description: page.seo?.description || page.description,
+  ogDescription: page.seo?.description || page.description
 })
 
 const { proxy } = useScriptUmamiAnalytics()
@@ -40,8 +37,8 @@ const resolveAppLink = <T extends PageLink>(link: T) => {
   }
 }
 
-const heroLinks = computed(() => page.value?.hero?.links?.map(resolveAppLink) ?? [])
-const ctaLinks = computed(() => page.value?.cta?.links?.map(resolveAppLink) ?? [])
+const heroLinks = computed(() => page.hero.links.map(resolveAppLink))
+const ctaLinks = computed(() => page.cta.links.map(resolveAppLink))
 
 const handleClick = (link: { label: string }, source: 'hero' | 'cta') => {
   proxy.track('cta_click', {
@@ -53,7 +50,6 @@ const handleClick = (link: { label: string }, source: 'hero' | 'cta') => {
 
 <template>
   <div
-    v-if="page"
     class="relative"
   >
     <div class="hidden lg:block">
