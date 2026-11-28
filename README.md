@@ -8,8 +8,6 @@ You can find the main libroo repository [here](https://github.com/niklhut/libroo
 
 - Responsive and fast landing page
 - Light/dark mode with a custom toggle (click & right-click interactions)
-- Early-access signup modal with email capture
-- Spam protection via Cloudflare Turnstile
 - Privacy-friendly analytics using [Umami](https://umami.is)
 - Configurable legal pages without repository-bundled legal text
 
@@ -20,8 +18,6 @@ You can find the main libroo repository [here](https://github.com/niklhut/libroo
 - [Tailwind CSS](https://tailwindcss.com/)
 - [Nuxt SEO](https://nuxtseo.com/)
 - [Cloudflare Workers](https://developers.cloudflare.com/workers/)
-- [Cloudflare D1](https://developers.cloudflare.com/d1/)
-- [Cloudflare Turnstile](https://developers.cloudflare.com/turnstile/)
 - [Umami Analytics](https://umami.is/)
 
 ## 📦 Setup
@@ -37,27 +33,15 @@ pnpm dev
 
 This repository deploys via GitHub Actions (not Cloudflare Dashboard Git builds).
 
-1. Create a production D1 database.
-
-```bash
-pnpm wrangler d1 create libroo-website
-```
-
-1. Add GitHub repository secrets.
+Add these GitHub repository secrets.
 
 - `CLOUDFLARE_API_TOKEN`
 - `CLOUDFLARE_ACCOUNT_ID`
-- `CLOUDFLARE_D1_DATABASE_ID` (production DB UUID)
-- `CLOUDFLARE_D1_PREVIEW_DATABASE_ID` (optional dedicated preview DB UUID)
 - `NUXT_UI_PRO_LICENSE`
-- `NUXT_TURNSTILE_SECRET_KEY_PRODUCTION`
-- `NUXT_TURNSTILE_SECRET_KEY_PREVIEW` (optional; falls back to production secret)
 
-1. Add GitHub repository variables used by `nuxt.config.ts` vars injection.
+Add GitHub repository variables under **Settings → Secrets and variables → Actions → Variables**.
 
-- `CLOUDFLARE_ACCOUNT_SUBDOMAIN` (Workers subdomain prefix used to build preview URLs, e.g. `<subdomain>.workers.dev`)
-- `NUXT_PUBLIC_TURNSTILE_SITE_KEY`
-- `NUXT_SITE_URL`
+- `NUXT_SITE_URL` (production origin and Worker custom domain, defaults to `https://libroo.app`)
 - `NUXT_PUBLIC_SCRIPTS_UMAMI_ANALYTICS_SCRIPT_INPUT_SRC`
 - `NUXT_PUBLIC_SCRIPTS_UMAMI_ANALYTICS_WEBSITE_ID` (optional)
 - `NUXT_LEGAL_IMPRINT_REDIRECT_URL` or `NUXT_LEGAL_IMPRINT_MARKDOWN_URL` (optional)
@@ -65,32 +49,17 @@ pnpm wrangler d1 create libroo-website
 - `NUXT_LEGAL_TERMS_REDIRECT_URL` or `NUXT_LEGAL_TERMS_MARKDOWN_URL` (optional)
 - `NUXT_LEGAL_CLIENT_PLACEHOLDERS_URL` (optional)
 
-1. Workflows.
+### Workflows
 
 - Push to `main` runs `.github/workflows/deploy-production.yml`.
 - Pull request updates run `.github/workflows/deploy-preview.yml`.
 - Closing a pull request runs `.github/workflows/cleanup-preview.yml`.
 
-Preview deploy behavior:
+Each PR gets a Worker named `libroo-preview-pr-<number>`. The workflow reads the current `workers.dev` subdomain from the Cloudflare account selected by `CLOUDFLARE_ACCOUNT_ID`. You can change that subdomain under **Workers & Pages** in Cloudflare. GitHub shows the preview URL in its deployment UI. Closing the PR deletes the preview Worker.
 
-- Each PR gets a dedicated Worker name: `libroo-preview-pr-<number>`.
-- Each PR gets a dedicated D1 database: `libroo-preview-pr-<number>`.
-- On PR close, the preview Worker and D1 DB are deleted.
+Production deploys the `libroo-website` Worker to the hostname in `NUXT_SITE_URL`. The hostname must be in a Cloudflare zone in the deployment account. GitHub records the production deployment and its URL.
 
-Production deploy behavior:
-
-- Uses `libroo-website` Worker name.
-- Applies migrations against production D1 before deploy.
-- Routes custom domain only for production deploys.
-
-For local/manual CLI usage, you can still run:
-
-```bash
-pnpm db:migrate:remote
-pnpm deploy
-```
-
-For local `pnpm dev`, the app applies Drizzle migrations for the local sqlite fallback on server startup.
+For a manual production deploy, run `pnpm deploy` with the same Cloudflare credentials and site URL. The website bundles its homepage content and requires no database.
 
 ## Legal Pages
 
